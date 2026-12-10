@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 密钥与本地配置（只提交 config.example.json / .env.example）
+.env
+webapp/.env
+config.json
+webapp/config.json
+desktop/config.json
+
+# 运行数据（用户数据、会话密钥、SQLite 库）
+webapp/data/
+*.db
+*.db-wal
+*.db-shm
+chat_history.json
+history_data.json
+job_guide_data.json
+
+# 桌面端本地数据
+desktop/*.json
+!desktop/config.example.json
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>精准就业辅助系统 · 网页版</title>
+<meta name="description" content="AI 就业顾问：职业规划、简历优化、岗位匹配、面试辅导，支持手机与电脑浏览器。">
+<link rel="icon" href="/static/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/icon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icon-180.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#1146C8">
+<meta name="application-name" content="精准就业辅助系统">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="就业助手">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<style>
+:root{
+  --primary:#165DFF;
+  --primary-dark:#0E42C7;
+  --primary-light:#4080FF;
+  --bg:#F2F6FF;
+  --card:#FFFFFF;
+  --line:#E3EBFA;
+  --line-strong:#CBDCFF;
+  --text:#1D2A3D;
+  --text-2:#5A6B85;
+  --muted:#94A3B8;
+  --danger:#F53F3F;
+  --ok:#00B42A;
+  --r:16px;
+  --r-sm:10px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+  --tabbar-h:0px;
+  --chrome-h:140px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #E6EFFF 0%, transparent 55%),
+    radial-gradient(900px 500px at 110% 0%, #EAF0FF 0%, transparent 50%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--text);
+  min-height:100vh;
+  min-height:100dvh;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:none;
+}
+body.lock-scroll{overflow:hidden}
+button,input,select,textarea{font-family:inherit;touch-action:manipulation}
+a{color:var(--primary)}
+
+/* ================= 登录 / 注册 ================= */
+.auth-wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  padding:calc(28px + var(--safe-t)) 20px calc(28px + var(--safe-b))}
+.auth-card{
+  width:100%;max-width:940px;background:var(--card);border:1px solid var(--line);
+  border-radius:22px;overflow:hidden;display:grid;grid-template-columns:1.05fr 1fr;
+  box-shadow:0 24px 60px rgba(22,93,255,.10);
+}
+.auth-hero{
+  background:linear-gradient(150deg,#165DFF 0%,#0E42C7 55%,#12307B 100%);
+  color:#fff;padding:44px 40px;position:relative;overflow:hidden;
+}
+.auth-hero::after{content:"";position:absolute;width:320px;height:320px;border-radius:50%;
+  background:rgba(255,255,255,.08);right:-120px;bottom:-140px}
+.auth-hero::before{content:"";position:absolute;width:180px;height:180px;border-radius:50%;
+  background:rgba(255,255,255,.06);left:-60px;top:-60px}
+.auth-logo{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.auth-logo .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;flex:0 0 auto}
+.auth-logo .ic img{width:44px;height:44px;border-radius:12px;display:block;
+  box-shadow:0 6px 18px rgba(4,20,60,.35), 0 0 0 1px rgba(255,255,255,.28)}
+.auth-logo b{font-size:20px;font-weight:600;letter-spacing:.5px}
+.auth-hero h1{font-size:29px;line-height:1.4;margin:26px 0 14px;font-weight:600;position:relative;z-index:1}
+.auth-hero p{font-size:14px;line-height:1.9;opacity:.85;position:relative;z-index:1}
+.model-badge{
+  display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:9px 16px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  border-radius:999px;font-size:13px;font-weight:500;position:relative;z-index:1;
+}
+.model-badge.warn{background:rgba(255,255,255,.10);border-color:rgba(255,220,180,.5)}
+.pulse{width:8px;height:8px;border-radius:50%;background:#4CE6A8;flex:0 0 auto;
+  box-shadow:0 0 0 0 rgba(76,230,168,.7);animation:pulse 1.8s infinite}
+.model-badge.warn .pulse{background:#FFB648;box-shadow:0 0 0 0 rgba(255,182,72,.7)}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(76,230,168,0)}100%{box-shadow:0 0 0 0 rgba(76,230,168,0)}}
+.hero-list{margin-top:24px;position:relative;z-index:1}
+.hero-list div{display:flex;gap:10px;align-items:flex-start;font-size:14px;opacity:.92;margin-bottom:10px}
+
+.auth-body{padding:44px 40px}
+.auth-tabs{display:flex;gap:6px;background:#F2F5FB;padding:5px;border-radius:12px;margin-bottom:26px}
+.auth-tabs button{
+  flex:1;border:none;background:transparent;padding:12px;font-size:15px;border-radius:9px;
+  cursor:pointer;color:var(--text-2);font-weight:500;transition:.2s;
+}
+.auth-tabs button.on{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(22,93,255,.12)}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;color:var(--text-2);margin-bottom:8px;font-weight:500}
+.field input{
+  width:100%;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);
+  padding:13px 15px;font-size:16px;background:#FBFCFF;color:var(--text);transition:.18s;
+}
+.field input:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 4px rgba(22,93,255,.10)}
+.tip{font-size:12px;color:var(--muted);margin-top:7px}
+.btn-main{
+  width:100%;border:none;border-radius:var(--r-sm);padding:15px;font-size:16px;font-weight:600;
+  background:linear-gradient(135deg,var(--primary-light),var(--primary));color:#fff;cursor:pointer;
+  transition:.2s;box-shadow:0 8px 20px rgba(22,93,255,.24);margin-top:8px;
+}
+.btn-main:hover:not(:disabled){background:linear-gradient(135deg,var(--primary),var(--primary-dark));transform:translateY(-1px)}
+.btn-main:disabled{opacity:.6;cursor:not-allowed}
+.auth-err{
+  background:#FFECE8;color:#D91B1B;border:1px solid #FFCCC7;border-radius:var(--r-sm);
+  padding:11px 14px;font-size:13px;margin-bottom:14px;display:none;
+}
+.auth-foot{text-align:center;font-size:12px;color:var(--muted);margin-top:20px;line-height:1.8}
+
+/* ================= 应用外壳 ================= */
+.app-wrap{max-width:1300px;margin:0 auto;padding:calc(18px + var(--safe-t)) 20px calc(40px + var(--safe-b))}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:var(--r);padding:14px 20px;
+  box-shadow:0 6px 22px rgba(22,93,255,.06);
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .ic{
+  width:42px;height:42px;border-radius:12px;flex:0 0 auto;object-fit:cover;
+  box-shadow:0 4px 12px rgba(22,93,255,.28);
+}
+.brand h2{font-size:19px;font-weight:600;letter-spacing:.5px;white-space:nowrap}
+.brand p{font-size:12px;color:var(--muted);margin-top:2px}
+.top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;
+  background:#EAF2FF;border:1px solid var(--line-strong);color:var(--primary);
+  font-size:13px;font-weight:500;white-space:nowrap;
+}
+.chip.plain{background:#F7F9FC;border-color:var(--line);color:var(--text-2)}
+.user-chip{
+  display:flex;align-items:center;gap:9px;padding:6px 14px 6px 6px;border-radius:999px;
+  background:#F7F9FC;border:1px solid var(--line);
+}
+.avatar{
+  width:30px;height:30px;border-radius:50%;font-size:14px;color:#fff;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--primary-light),var(--primary-dark));
+  display:flex;align-items:center;justify-content:center;font-weight:600;
+}
+.user-chip span{font-size:14px;font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-out{
+  border:1px solid var(--line-strong);background:#fff;color:var(--text-2);
+  padding:9px 14px;border-radius:9px;cursor:pointer;font-size:13px;transition:.2s;
+}
+.btn-out:hover{border-color:var(--danger);color:var(--danger)}
+
+.promo{
+  margin-top:16px;border-radius:var(--r);padding:18px 22px;color:#fff;
+  background:linear-gradient(120deg,#165DFF 0%,#3C6DF0 45%,#6F4BFF 100%);
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  box-shadow:0 10px 28px rgba(22,93,255,.20);
+}
+.promo h3{font-size:18px;font-weight:600;margin-bottom:6px}
+.promo p{font-size:13px;opacity:.9;line-height:1.7}
+.promo .badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge-w{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);
+  padding:7px 13px;border-radius:8px;font-size:12.5px;font-weight:500}
+
+/* 桌面端顶部标签页 */
+.tabs{display:flex;gap:6px;margin:16px 0 0;flex-wrap:wrap}
+.tabs button{
+  border:1px solid transparent;background:rgba(255,255,255,.75);color:var(--text-2);
+  padding:11px 20px;border-radius:11px 11px 0 0;cursor:pointer;font-size:15px;font-weight:500;
+  transition:.18s;
+}
+.tabs button:hover{color:var(--primary);background:#fff}
+.tabs button.on{
+  background:linear-gradient(135deg,var(--primary-light),var(--primary));color:#fff;
+  box-shadow:0 6px 16px rgba(22,93,255,.22);
+}
+.panel{
+  display:none;background:var(--card);border:1px solid var(--line);
+  border-radius:0 var(--r) var(--r) var(--r);padding:22px;
+  box-shadow:0 8px 26px rgba(22,93,255,.05);
+}
+.panel.on{display:block}
+
+/* 手机端底部导航 */
+.tabbar{display:none}
+.sheet-mask{
+  position:fixed;inset:0;background:rgba(13,26,48,.45);z-index:60;
+  opacity:0;pointer-events:none;transition:opacity .22s;
+}
+.sheet-mask.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:61;background:#fff;
+  border-radius:20px 20px 0 0;padding:10px 12px calc(14px + var(--safe-b));
+  transform:translateY(105%);transition:transform .26s cubic-bezier(.3,.8,.3,1);
+  box-shadow:0 -10px 40px rgba(13,26,48,.18);
+}
+.sheet.on{transform:translateY(0)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:#D8E1F2;margin:4px auto 10px}
+.sheet button{
+  width:100%;display:flex;align-items:center;gap:12px;border:none;background:transparent;
+  padding:14px 12px;font-size:16px;color:var(--text);border-radius:12px;cursor:pointer;text-align:left;
+}
+.sheet button:active{background:#F2F6FF}
+.sheet button.on{color:var(--primary);font-weight:600;background:#F2F6FF}
+.sheet .ic{font-size:20px;width:26px;text-align:center}
+
+/* ================= 通用组件 ================= */
+.card{background:#FAFCFF;border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card-t{font-size:16px;font-weight:600;color:var(--primary-dark);margin-bottom:14px}
+.lbl{font-size:13px;color:var(--text-2);font-weight:500;margin:12px 0 7px}
+input[type=text],input[type=password],select,textarea{
+  width:100%;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);
+  padding:11px 14px;font-size:16px;background:#fff;color:var(--text);transition:.18s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px rgba(22,93,255,.10)}
+textarea{resize:vertical;line-height:1.7}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235A6B85' d='M1.4 0L6 4.6 10.6 0 12 1.4l-6 6-6-6z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+
+.btn{border:none;border-radius:var(--r-sm);padding:12px 24px;cursor:pointer;font-size:15px;font-weight:600;transition:.2s}
+.btn:disabled{background:#C9D4E8!important;color:#fff;cursor:not-allowed;box-shadow:none!important}
+.btn-p{background:linear-gradient(135deg,var(--primary-light),var(--primary));color:#fff;box-shadow:0 6px 16px rgba(22,93,255,.20)}
+.btn-p:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 22px rgba(22,93,255,.28)}
+.btn-s{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.btn-s:hover:not(:disabled){background:#F2F6FF}
+.btn-d{background:linear-gradient(135deg,#FB6B6B,#F53F3F);color:#fff}
+.btn-sm{padding:9px 15px;font-size:13.5px}
+.btn-row{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+
+/* ================= 聊天 ================= */
+.chat{
+  background:#FAFCFF;border:1.5px solid var(--line);border-radius:var(--r);
+  padding:20px;height:min(520px,58vh);overflow-y:auto;line-height:1.75;font-size:15px;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+.chat::-webkit-scrollbar{width:8px}
+.chat::-webkit-scrollbar-thumb{background:#CDD9F0;border-radius:4px}
+.msg{display:flex;gap:11px;margin-bottom:18px;align-items:flex-start}
+.msg .av{width:32px;height:32px;border-radius:10px;flex-shrink:0;font-size:16px;
+  display:flex;align-items:center;justify-content:center}
+.msg.me .av{background:linear-gradient(135deg,var(--primary-light),var(--primary));color:#fff}
+.msg.bot .av{background:#EAF2FF;border:1px solid var(--line-strong)}
+.msg .bd{flex:1;min-width:0}
+.msg .nm{font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:500}
+.msg .ct{background:#fff;border:1px solid var(--line);padding:12px 15px;border-radius:12px;word-break:break-word;overflow-wrap:anywhere}
+.msg.me .ct{background:#EAF2FF;border-color:var(--line-strong);white-space:pre-wrap}
+.msg .ct.err{color:var(--danger);background:#FFF1F0;border-color:#FFCCC7}
+
+.quick{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 10px}
+.q-t{font-size:13px;color:var(--text-2);width:100%;font-weight:500;margin-bottom:2px}
+.qc{background:#fff;color:var(--primary);border:1.5px solid var(--line-strong);border-radius:20px;
+  padding:9px 15px;font-size:13.5px;cursor:pointer;transition:.18s}
+.qc:hover:not(:disabled){background:#EAF2FF;border-color:var(--primary)}
+.qc:disabled{opacity:.5;cursor:not-allowed}
+
+.input-bar{
+  display:flex;gap:10px;background:#fff;border:1.5px solid var(--line-strong);
+  border-radius:var(--r);padding:10px;align-items:flex-end;transition:.18s;
+}
+.input-bar:focus-within{border-color:var(--primary);box-shadow:0 0 0 4px rgba(22,93,255,.08)}
+#chat-input{border:none!important;background:transparent!important;box-shadow:none!important;
+  padding:7px 6px;min-height:56px;max-height:140px;font-size:16px}
+.input-bar .acts{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+.st{text-align:right;color:var(--muted);font-size:12.5px;margin-top:7px}
+
+/* ================= Markdown 渲染 ================= */
+.md{line-height:1.8;word-break:break-word;overflow-wrap:anywhere}
+.md>*:first-child{margin-top:0}
+.md>*:last-child{margin-bottom:0}
+.md p{margin:8px 0}
+.md h1,.md h2,.md h3,.md h4{margin:14px 0 8px;color:var(--primary-dark);line-height:1.4}
+.md h1{font-size:1.25em}.md h2{font-size:1.15em}.md h3{font-size:1.05em}.md h4{font-size:1em}
+.md ul,.md ol{padding-left:22px;margin:8px 0}
+.md li{margin:3px 0}
+.md strong{color:var(--primary-dark)}
+.md em{color:var(--text-2)}
+.md a{color:var(--primary);text-decoration:underline;text-underline-offset:2px}
+.md code{background:#EAF2FF;padding:1px 5px;border-radius:4px;font-size:.92em;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.md pre{background:#0F1E3D;color:#E8EFFF;padding:12px 14px;border-radius:10px;overflow-x:auto;margin:10px 0}
+.md pre code{background:transparent;color:inherit;padding:0;font-size:13px;line-height:1.6}
+.md blockquote{border-left:3px solid var(--line-strong);background:#F7F9FE;padding:8px 12px;margin:10px 0;color:var(--text-2);border-radius:0 8px 8px 0}
+.md hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+.md .tbl-wrap{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+.md table{border-collapse:collapse;width:100%;min-width:320px;font-size:13.5px}
+.md th,.md td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+.md th{background:#F2F6FF;color:var(--primary-dark);font-weight:600;white-space:nowrap}
+
+.result{
+  background:#fff;border:1.5px solid var(--line);border-radius:var(--r-sm);
+  padding:15px 17px;min-height:250px;font-size:14.5px;overflow-y:auto;
+}
+.result:empty::before{content:"生成结果将显示在这里…";color:#B9C6DC}
+
+.split{display:flex;gap:20px}
+.split>.l{flex:2;min-width:0}
+.split>.r{flex:3;min-width:0}
+
+.hlist{list-style:none;max-height:430px;overflow-y:auto;background:#fff;border:1.5px solid var(--line);border-radius:var(--r-sm)}
+.hlist li{padding:13px 15px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px;transition:.15s}
+.hlist li:hover{background:#F5F8FF}
+.hlist li.on{background:#EAF2FF;color:var(--primary);font-weight:600}
+.hdetail{
+  background:#fff;border:1.5px solid var(--line);border-radius:var(--r-sm);padding:16px 18px;
+  min-height:360px;overflow-y:auto;font-size:14px;
+}
+.m-back{display:none}
+.manage{max-width:460px;margin:36px auto;text-align:center;background:#FAFCFF;border:1px solid var(--line);border-radius:var(--r);padding:34px}
+.manage h3{color:var(--primary-dark);font-size:21px;margin-bottom:8px}
+.manage p{color:var(--text-2);font-size:14px;margin-bottom:22px}
+.manage .btn{display:block;width:100%;margin-bottom:13px}
+
+.admin-stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.stat{flex:1;min-width:140px;background:linear-gradient(135deg,#F5F8FF,#EAF2FF);
+  border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:14px 16px}
+.stat .n{font-size:24px;font-weight:600;color:var(--primary-dark);line-height:1.2}
+.stat .t{font-size:12.5px;color:var(--text-2);margin-top:3px}
+.subtabs{display:flex;gap:6px;margin-bottom:12px;background:#F2F5FB;padding:4px;border-radius:10px}
+.subtabs button{flex:1;border:none;background:transparent;padding:10px;font-size:13.5px;border-radius:8px;
+  cursor:pointer;color:var(--text-2);font-weight:500;transition:.18s}
+.subtabs button.on{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(22,93,255,.12)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;
+  background:#EAF2FF;color:var(--primary);margin-left:6px}
+.pill.gray{background:#F2F4F7;color:#86909C}
+.kv{margin-bottom:9px;font-size:14px;line-height:1.7}
+.kv b{color:var(--primary-dark);display:inline-block;min-width:76px}
+.msgline{padding:10px 0;border-bottom:1px dashed var(--line)}
+.msgline .who{font-size:12px;color:var(--muted);margin-bottom:4px}
+.msgline .txt{font-size:14px;line-height:1.7}
+.raw{white-space:pre-wrap;font-size:13px;line-height:1.7;background:#FAFCFF;border:1px solid var(--line);
+  border-radius:8px;padding:12px;max-height:240px;overflow:auto}
+.empty{color:#B9C6DC;font-size:14px;padding:16px 0;text-align:center}
+
+/* ================= 浮层 ================= */
+.toast{
+  position:fixed;top:calc(22px + var(--safe-t));left:50%;transform:translateX(-50%) translateY(-120px);z-index:99;
+  background:#fff;border:1px solid var(--line-strong);color:var(--primary);
+  padding:12px 24px;border-radius:12px;font-size:14.5px;font-weight:500;max-width:88vw;
+  box-shadow:0 10px 30px rgba(22,93,255,.16);transition:transform .3s;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.err{color:var(--danger);border-color:#FFCCC7}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line-strong);
+  border-top-color:var(--primary);border-radius:50%;animation:sp .8s linear infinite;
+  vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}
+.modal .mask{position:absolute;inset:0;background:rgba(13,26,48,.45)}
+.modal-card{position:relative;background:#fff;border-radius:18px;padding:24px 22px;width:100%;max-width:380px;
+  box-shadow:0 20px 60px rgba(13,26,48,.25)}
+.modal-card h3{font-size:18px;color:var(--primary-dark);margin-bottom:6px}
+.modal-card p{font-size:13px;color:var(--text-2);margin-bottom:14px}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions .btn{flex:1}
+
+/* ================= 平板 ================= */
+@media(max-width:900px){
+  .split{flex-direction:column}
+  .auth-card{grid-template-columns:1fr}
+  .auth-hero{padding:32px 28px}
+  .auth-body{padding:32px 28px}
+}
+
+/* ================= 手机 ================= */
+@media(max-width:768px){
+  .app-wrap{padding:calc(10px + var(--safe-t)) 12px calc(84px + var(--safe-b))}
+  .topbar{padding:10px 12px;border-radius:14px;gap:10px}
+  .brand .ic{width:36px;height:36px;border-radius:10px}
+  .brand h2{font-size:16px}
+  .brand p{display:none}
+  .top-right{gap:8px;width:100%;justify-content:space-between}
+  .chip.hide-sm{display:none}
+  .user-chip{padding:5px 12px 5px 5px}
+  .btn-out{padding:8px 12px}
+  .promo{display:none}
+  .tabs{display:none}
+  .panel{border-radius:var(--r);padding:14px}
+  .card{padding:14px;border-radius:14px}
+  .btn{padding:13px 18px;min-height:46px}
+  .btn-sm{padding:10px 14px;min-height:40px}
+  .btn-row .btn{flex:1 1 100%}
+  .hlist{max-height:none}
+  .hdetail{min-height:0}
+  .manage{margin:12px auto;padding:22px 18px}
+  .chat{padding:14px;font-size:15px}
+  .msg{gap:9px;margin-bottom:14px}
+  .msg .ct{padding:10px 13px}
+  .quick{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .quick .q-t{flex:0 0 auto;width:auto;align-self:center;margin:0 4px 0 0;white-space:nowrap}
+  .qc{flex:0 0 auto;white-space:nowrap}
+  .input-bar{padding:8px;border-radius:14px}
+  .input-bar .acts{flex-direction:row;align-items:flex-end}
+  .input-bar .acts .btn{min-width:64px;min-height:42px;padding:10px 12px}
+  #chat-input{min-height:44px}
+  .result{min-height:180px;padding:13px 14px}
+  .auth-wrap{padding:calc(14px + var(--safe-t)) 14px calc(14px + var(--safe-b));align-items:flex-start}
+  .auth-card{border-radius:18px}
+  .auth-hero{padding:22px 20px}
+  .auth-hero h1{font-size:21px;margin:16px 0 10px}
+  .auth-hero h1 br{display:none}
+  .hero-list{display:none}
+  .model-badge{margin-top:14px;padding:7px 13px;font-size:12.5px}
+  .auth-body{padding:22px 20px 24px}
+  .auth-tabs{margin-bottom:20px}
+  .toast{top:calc(14px + var(--safe-t));padding:11px 18px;font-size:14px}
+
+  /* 底部导航 */
+  .tabbar{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safe-b));
+    box-shadow:0 -4px 20px rgba(22,93,255,.08);
+  }
+  .tabbar button{
+    flex:1;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;
+    gap:2px;padding:6px 2px;color:var(--text-2);font-size:11px;cursor:pointer;border-radius:10px;
+    min-height:48px;justify-content:center;
+  }
+  .tabbar button .ic{font-size:20px;line-height:1}
+  .tabbar button.on{color:var(--primary);font-weight:600}
+
+  /* 聊天页在手机上吃满可视区，输入栏吸底 */
+  #panel-agent.on{
+    display:flex;flex-direction:column;
+    height:calc(100vh - var(--chrome-h));
+    height:calc(100dvh - var(--chrome-h));
+  }
+  #panel-agent .chat{flex:1;height:auto;min-height:0;margin-bottom:10px}
+  #panel-agent .quick{margin:0 0 8px}
+  #panel-agent .st{display:none}
+
+  /* 历史记录：手机上是「列表 ⇄ 详情」两个视图 */
+  #panel-history .hlist-wrap{display:block}
+  #panel-history .hdetail-wrap{display:none}
+  #panel-history.m-detail .hlist-wrap{display:none}
+  #panel-history.m-detail .hdetail-wrap{display:block}
+  #panel-history .m-back{
+    display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;border:1px solid var(--line-strong);
+    background:#fff;color:var(--primary);padding:9px 14px;border-radius:9px;font-size:14px;cursor:pointer;
+  }
+}
+
+@media(max-width:360px){
+  .brand h2{font-size:15px}
+  .tabbar button{font-size:10.5px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 / 注册 ============ -->
+<div class="auth-wrap" id="authView">
+  <div class="auth-card">
+    <div class="auth-hero">
+      <div class="auth-logo">
+        <div class="ic"><img src="/static/icon.svg" alt="精准就业辅助系统"></div>
+        <b>精准就业辅助系统</b>
+      </div>
+      <h1>让每一次求职决策<br>都有 AI 帮你算清楚</h1>
+      <div class="model-badge" id="heroBadge"><i class="pulse"></i><span id="heroModel">AI 就业顾问</span></div>
+      <div class="hero-list">
+        <div><span>⚡</span><span>流式响应，边想边答不卡顿</span></div>
+        <div><span>📋</span><span>个性化职业规划，短中长期路径清晰</span></div>
+        <div><span>📝</span><span>STAR 法则简历优化，直击岗位关键词</span></div>
+        <div><span>🎯</span><span>简历 × JD 匹配度量化分析</span></div>
+        <div><span>🔒</span><span>一人一号，数据完全隔离</span></div>
+      </div>
+    </div>
+
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <button id="tabLogin" class="on">登录</button>
+        <button id="tabReg">注册</button>
+      </div>
+      <div class="auth-err" id="authErr"></div>
+
+      <div class="field">
+        <label for="inUser">用户名</label>
+        <input type="text" id="inUser" placeholder="2-20 位中英文 / 数字 / 下划线"
+               autocomplete="username" autocapitalize="off" autocorrect="off" enterkeyhint="next">
+      </div>
+      <div class="field">
+        <label for="inPass">密码</label>
+        <input type="password" id="inPass" placeholder="请输入密码（至少 6 位）"
+               autocomplete="current-password" enterkeyhint="go">
+        <div class="tip" id="passTip">密码长度不能少于 6 位</div>
+      </div>
+      <div class="field" id="confirmField" style="display:none">
+        <label for="inPass2">确认密码</label>
+        <input type="password" id="inPass2" placeholder="请再次输入密码" autocomplete="new-password" enterkeyhint="go">
+      </div>
+
+      <button class="btn-main" id="authBtn">登 录</button>
+
+      <div class="auth-foot">
+        每个账号的数据独立存储，互不干扰<br>
+        忘记密码请联系管理员重置
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主应用 ============ -->
+<div class="app-wrap" id="appView" style="display:none">
+  <div class="topbar" id="topbar">
+    <div class="brand">
+      <img class="ic" src="/static/icon.svg" alt="精准就业辅助系统">
+      <div>
+        <h2>精准就业辅助系统</h2>
+        <p>AI-Powered Career Assistant · 网页版</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="chip hide-sm"><i class="pulse"></i><span id="modelChip">模型：-</span></span>
+      <div class="user-chip">
+        <div class="avatar" id="userAvatar">U</div>
+        <span id="userName">用户</span>
+      </div>
+      <button class="btn-out" id="logoutBtn">退出</button>
+    </div>
+  </div>
+
+  <div class="promo">
+    <div>
+      <h3>⚡ 由 DeepSeek 大模型驱动</h3>
+      <p>职业规划、简历优化、岗位匹配全部实时生成——先填基础资料，AI 给的建议会更贴合你的背景。</p>
+    </div>
+    <div class="badges">
+      <span class="badge-w">流式输出</span>
+      <span class="badge-w">中文优化</span>
+      <span class="badge-w">长文推理</span>
+      <span class="badge-w">数据隔离</span>
+    </div>
+  </div>
+
+  <!-- 桌面端标签页 -->
+  <div class="tabs" id="deskTabs">
+    <button class="on" data-tab="agent">🤖 AI 智能就业助手</button>
+    <button data-tab="career">📋 个性化职业规划</button>
+    <button data-tab="resume">📝 简历优化</button>
+    <button data-tab="match">🎯 岗位匹配分析</button>
+    <button data-tab="history">📜 历史搜索数据</button>
+    <button data-tab="manage">⚙️ 数据管理</button>
+    <button data-tab="admin" class="admin-tab" style="display:none">🛡️ 管理员后台</button>
+  </div>
+
+  <div class="panel on" id="panel-agent">
+    <div class="chat" id="chatBox"></div>
+    <div class="quick" id="quickRow"><div class="q-t">💡 快捷提问</div></div>
+    <div class="input-bar">
+      <textarea id="chat-input" rows="1" placeholder="输入你的问题…" enterkeyhint="send"></textarea>
+      <div class="acts">
+        <button class="btn btn-p btn-sm" id="sendBtn">发送</button>
+        <button class="btn btn-sm" id="clearChatBtn" style="background:#F2F4F7;color:#86909C;border:1px solid #E5E6EB">清空</button>
+      </div>
+    </div>
+    <div class="st" id="chatStatus">✅ 就绪，随时为你服务</div>
+  </div>
+
+  <div class="panel" id="panel-career">
+    <div class="split">
+      <div class="l card">
+        <div class="card-t">📚 基础信息</div>
+        <div class="lbl">专业</div>
+        <input type="text" id="major" placeholder="例如：计算机科学与技术">
+        <div class="lbl">💻 核心技能</div>
+        <input type="text" id="skills" placeholder="逗号分隔，例如：Python, Django, MySQL">
+        <div class="lbl">🎯 求职意向</div>
+        <select id="intention">
+          <option>后端开发</option><option>前端开发</option><option>数据分析</option>
+          <option>测试开发</option><option>产品经理</option><option>运营</option>
+          <option>人工智能/算法</option><option>嵌入式开发</option><option>运维/DevOps</option><option>其他</option>
+        </select>
+        <div class="lbl">📅 工作经验（年）</div>
+        <input type="text" id="experience" placeholder="0" value="0" inputmode="numeric">
+      </div>
+      <div class="r card">
+        <div class="card-t">📝 个性化职业规划建议</div>
+        <div class="result md" id="planResult"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-p" id="genPlanBtn">🚀 生成职业规划</button>
+      <button class="btn btn-s" id="genResumeBtn">📄 生成适配简历模板</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-resume">
+    <div class="split" style="flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-t">📄 输入 / 粘贴简历内容</div>
+        <textarea id="resumeInput" rows="10" placeholder="在此粘贴你的简历内容，或点击下方按钮从文件导入..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-s" id="importBtn">📂 从文件导入简历</button>
+          <button class="btn btn-p" id="optBtn">✨ 智能优化简历</button>
+          <input type="file" id="resumeFile" accept=".txt,.md,.text" style="display:none">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-t">✅ 简历优化建议</div>
+        <div class="result md" id="resumeOptResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-match">
+    <div class="split" style="flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-t">🔍 输入目标岗位描述</div>
+        <textarea id="jobDesc" rows="8" placeholder="粘贴招聘 JD（岗位描述），包括岗位职责、技术要求、任职资格等..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-p" id="matchBtn">📊 智能分析匹配度</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-t">📈 岗位匹配分析结果</div>
+        <div class="result md" id="matchResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-history">
+    <div class="split">
+      <div class="l hlist-wrap" style="flex:2"><ul class="hlist" id="historyList"></ul></div>
+      <div class="r hdetail-wrap" style="flex:3">
+        <button class="m-back" id="histBack">← 返回列表</button>
+        <div class="hdetail md" id="historyDetail"></div>
+        <div class="btn-row">
+          <button class="btn btn-d btn-sm" id="delHistBtn">🗑️ 删除选中记录</button>
+          <button class="btn btn-d btn-sm" id="clearHistBtn">🧹 清空全部记录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-manage">
+    <div class="manage">
+      <h3>⚙️ 数据管理中心</h3>
+      <p>当前账号：<b id="manageUser">-</b><br>你的资料、AI 生成结果与对话记录均独立存储</p>
+      <button class="btn btn-p" id="saveAllBtn">💾 保存所有数据</button>
+      <button class="btn btn-d" id="clearAllBtn">🗑️ 清空我的所有数据</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-admin">
+    <div class="admin-stats" id="adminStats"></div>
+    <div class="split">
+      <div class="l" style="flex:2">
+        <div class="lbl" style="margin-top:0">👥 全部注册用户（点击查看数据）</div>
+        <ul class="hlist" id="adminUserList"></ul>
+      </div>
+      <div class="r" style="flex:3">
+        <div class="subtabs" id="adminSubTabs">
+          <button class="on" data-sub="profile">👤 个人资料</button>
+          <button data-sub="history">📜 历史记录</button>
+          <button data-sub="chat">💬 对话记录</button>
+        </div>
+        <div class="hdetail md" id="adminDetail"></div>
+        <div class="btn-row">
+          <button class="btn btn-s btn-sm" id="adminResetPwd">🔑 重置该用户密码</button>
+          <button class="btn btn-d btn-sm" id="adminClearData">🧹 清空该用户数据</button>
+          <button class="btn btn-d btn-sm" id="adminDelUser">❌ 删除该账号</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 手机端底部导航 -->
+<nav class="tabbar" id="tabbar" aria-label="主导航">
+  <button class="on" data-tab="agent"><span class="ic">🤖</span>助手</button>
+  <button data-tab="career"><span class="ic">📋</span>规划</button>
+  <button data-tab="resume"><span class="ic">📝</span>简历</button>
+  <button data-tab="match"><span class="ic">🎯</span>匹配</button>
+  <button id="moreBtn"><span class="ic">☰</span>更多</button>
+</nav>
+
+<!-- 「更多」上拉面板 -->
+<div class="sheet-mask" id="sheetMask"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="更多功能">
+  <div class="grab"></div>
+  <button data-tab="history"><span class="ic">📜</span>历史搜索数据</button>
+  <button data-tab="manage"><span class="ic">⚙️</span>数据管理</button>
+  <button data-tab="admin" class="admin-tab" style="display:none"><span class="ic">🛡️</span>管理员后台</button>
+</div>
+
+<!-- 管理员重置密码弹窗 -->
+<div class="modal" id="pwdModal" role="dialog" aria-modal="true">
+  <div class="mask" id="pwdMask"></div>
+  <div class="modal-card">
+    <h3>🔑 重置用户密码</h3>
+    <p id="pwdTarget">-</p>
+    <input type="password" id="pwdInput" placeholder="新密码（不少于 6 位）" autocomplete="new-password">
+    <div class="modal-actions">
+      <button class="btn btn-s btn-sm" id="pwdCancel">取消</button>
+      <button class="btn btn-p btn-sm" id="pwdOk">确认重置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const isMobile = () => window.matchMedia('(max-width:768px)').matches;
+let MODE = 'login';
+
+/* ==================== 基础工具 ==================== */
+function toast(msg, err){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.className='toast', 2600);
+}
+
+async function api(url, opt={}){
+  const { noAutoLogout, ...fetchOpt } = opt;
+  const res = await fetch(url, {
+    headers:{'Content-Type':'application/json'},
+    ...fetchOpt,
+    body: opt.body ? JSON.stringify(opt.body) : undefined,
+  });
+  const data = await res.json().catch(()=>({}));
+  if(res.status===401){
+    // 登录/注册接口返回 401 表示「密码错误」，不是会话过期，不能强制登出。
+    if(noAutoLogout) throw new Error(data.error || '密码错误');
+    await forceLogout();
+    throw new Error(data.reason==='account_missing'
+      ? '云端演示数据已重置，请重新注册账号'
+      : '登录已过期，请重新登录');
+  }
+  if(!res.ok) throw new Error(data.error || `请求失败(${res.status})`);
+  return data;
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ==================== Markdown 渲染 ====================
+   轻量自研渲染器（不引 CDN，国内网络更稳）：
+   支持标题、段落、有序/无序列表、表格、引用、分割线、代码块、行内代码、粗斜体、链接。 */
+function inlineFmt(raw){
+  const codes = [];
+  let s = esc(raw).replace(/`([^`]+)`/g, (m,c)=>{ codes.push(c); return '\u0000'+(codes.length-1)+'\u0000'; });
+  s = s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+       .replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>')
+       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+                '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (m,n)=>`<code>${codes[+n]}</code>`);
+}
+function splitRow(line){
+  return line.trim().replace(/^\||\|$/g,'').split('|').map(s=>s.trim());
+}
+const RE_LIST = /^\s*([-*+]|\d+[.)])\s+/;
+const RE_TABLE_SEP = /^\s*\|?[\s:-]+\|[\s|:-]*$/;
+
+function md(text){
+  if(!text) return '';
+  const lines = String(text).replace(/\r\n?/g,'\n').split('\n');
+  const out = [];
+  let i = 0;
+  while(i < lines.length){
+    const line = lines[i];
+
+    // 代码块
+    if(/^\s*```/.test(line)){
+      const buf = []; i++;
+      while(i < lines.length && !/^\s*```/.test(lines[i])){ buf.push(lines[i]); i++; }
+      i++;
+      out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`);
+      continue;
+    }
+    // 空行
+    if(!line.trim()){ i++; continue; }
+    // 标题
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if(h){
+      const lv = Math.min(h[1].length, 4);
+      out.push(`<h${lv}>${inlineFmt(h[2])}</h${lv}>`);
+      i++; continue;
+    }
+    // 分割线
+    if(/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(line)){ out.push('<hr>'); i++; continue; }
+    // 表格
+    if(line.includes('|') && i+1 < lines.length && RE_TABLE_SEP.test(lines[i+1])){
+      const header = splitRow(line);
+      i += 2;
+      const rows = [];
+      while(i < lines.length && lines[i].includes('|') && lines[i].trim()){ rows.push(splitRow(lines[i])); i++; }
+      const th = header.map(c=>`<th>${inlineFmt(c)}</th>`).join('');
+      const tb = rows.map(r=>`<tr>${r.map(c=>`<td>${inlineFmt(c)}</td>`).join('')}</tr>`).join('');
+      out.push(`<div class="tbl-wrap"><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`);
+      continue;
+    }
+    // 引用
+    if(/^\s*>\s?/.test(line)){
+      const buf = [];
+      while(i < lines.length && /^\s*>\s?/.test(lines[i])){ buf.push(lines[i].replace(/^\s*>\s?/,'')); i++; }
+      out.push(`<blockquote>${md(buf.join('\n'))}</blockquote>`);
+      continue;
+    }
+    // 列表
+    if(RE_LIST.test(line)){
+      const ordered = /^\s*\d+[.)]\s+/.test(line);
+      const items = [];
+      while(i < lines.length && RE_LIST.test(lines[i])){
+        items.push(lines[i].replace(RE_LIST,'')); i++;
+      }
+      const tag = ordered ? 'ol' : 'ul';
+      out.push(`<${tag}>${items.map(t=>`<li>${inlineFmt(t)}</li>`).join('')}</${tag}>`);
+      continue;
+    }
+    // 段落（连续非空行合并，行内换行用 <br>）
+    const RE_HR = /^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/;
+    const buf = [];
+    while(i < lines.length && lines[i].trim()
+          && !/^(#{1,6}\s|\s*```|\s*>\s?)/.test(lines[i])
+          && !RE_LIST.test(lines[i]) && !RE_HR.test(lines[i])
+          && !(lines[i].includes('|') && i+1 < lines.length && RE_TABLE_SEP.test(lines[i+1]))){
+      buf.push(lines[i]); i++;
+    }
+    if(buf.length) out.push(`<p>${buf.map(inlineFmt).join('<br>')}</p>`);
+    else i++;
+  }
+  return out.join('');
+}
+
+/* ==================== 登录 / 注册 ==================== */
+$('tabLogin').onclick = ()=>{
+  MODE='login'; $('tabLogin').classList.add('on'); $('tabReg').classList.remove('on');
+  $('authBtn').textContent='登 录'; $('confirmField').style.display='none'; $('authErr').style.display='none';
+  $('inPass').autocomplete='current-password';
+};
+$('tabReg').onclick = ()=>{
+  MODE='register'; $('tabReg').classList.add('on'); $('tabLogin').classList.remove('on');
+  $('authBtn').textContent='注 册'; $('confirmField').style.display='block'; $('authErr').style.display='none';
+  $('inPass').autocomplete='new-password';
+};
+
+$('inPass').addEventListener('input', e=>{
+  const v = e.target.value;
+  $('passTip').textContent = v.length===0 ? '密码长度不能少于 6 位'
+    : v.length<6 ? `还差 ${6-v.length} 位达到最低长度` : '✓ 密码长度合格';
+  $('passTip').style.color = v.length<6 ? '#94A3B8' : '#00B42A';
+});
+
+async function authSubmit(){
+  const u = $('inUser').value.trim(), p = $('inPass').value;
+  const errBox = $('authErr');
+  errBox.style.display='none';
+  if(!u){ errBox.textContent='请输入用户名'; errBox.style.display='block'; return; }
+  if(!p){ errBox.textContent='请输入密码'; errBox.style.display='block'; return; }
+  if(MODE==='register'){
+    if(p.length<6){ errBox.textContent='密码长度不能少于 6 位'; errBox.style.display='block'; return; }
+    if(p!==$('inPass2').value){ errBox.textContent='两次输入的密码不一致'; errBox.style.display='block'; return; }
+  }
+  const btn=$('authBtn'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>处理中...';
+  try{
+    const url = MODE==='register' ? '/api/register' : '/api/login';
+    const d = await api(url,{method:'POST',body:{username:u,password:p},noAutoLogout:true});
+    $('inPass').value=''; $('inPass2').value='';
+    await enterApp();
+    toast((MODE==='register'?'注册成功，欢迎 ':'欢迎回来，')+d.username);
+  }catch(e){
+    errBox.textContent = e.message; errBox.style.display='block';
+  }
+  btn.disabled=false; btn.textContent = MODE==='register'?'注 册':'登 录';
+}
+$('authBtn').onclick = authSubmit;
+['inUser','inPass','inPass2'].forEach(id=>{
+  $(id).addEventListener('keydown', e=>{ if(e.key==='Enter') authSubmit(); });
+});
+
+async function forceLogout(){
+  try{ await fetch('/api/logout',{method:'POST'}); }catch(e){}
+  showAuth();
+}
+$('logoutBtn').onclick = async ()=>{ await forceLogout(); toast('已退出登录'); };
+
+function showAuth(){
+  $('authView').style.display='flex';
+  $('appView').style.display='none';
+  $('tabbar').style.display='none';
+  document.body.classList.remove('lock-scroll');
+  loadStatus();
+}
+
+let IS_ADMIN = false;
+
+async function loadStatus(){
+  try{
+    const s = await fetch('/api/status').then(r=>r.json());
+    const badge = $('heroBadge');
+    if(s.api_configured){
+      badge.classList.remove('warn');
+      $('heroModel').textContent = '已接入 ' + (s.model || 'DeepSeek');
+    }else{
+      badge.classList.add('warn');
+      $('heroModel').textContent = 'AI 服务未配置（仅可浏览）';
+    }
+  }catch(e){}
+}
+
+async function showApp(me){
+  $('authView').style.display='none';
+  $('appView').style.display='block';
+  $('tabbar').style.display='';
+  $('userName').textContent = me.username + (me.role==='admin' ? '（管理员）' : '');
+  $('manageUser').textContent = me.username;
+  $('userAvatar').textContent = me.username[0].toUpperCase();
+  $('modelChip').textContent = '模型：' + (me.model||'-');
+  IS_ADMIN = me.role === 'admin';
+  document.querySelectorAll('.admin-tab').forEach(el=>{ el.style.display = IS_ADMIN ? '' : 'none'; });
+  measureChrome();
+  if(IS_ADMIN) switchTab('admin');
+}
+
+async function enterApp(){
+  const me = await api('/api/me');
+  if(!me.logged_in){ showAuth(); return; }
+  await showApp(me);
+  await Promise.all([loadChat(), loadProfile(), loadHistory()]);
+}
+
+/* ==================== 导航 ==================== */
+function measureChrome(){
+  const tb = $('topbar');
+  const bar = $('tabbar');
+  const barVisible = bar && getComputedStyle(bar).display !== 'none';
+  const h = (tb ? tb.offsetHeight : 0) + (barVisible ? bar.offsetHeight : 0) + 22;
+  document.documentElement.style.setProperty('--chrome-h', h + 'px');
+}
+
+function switchTab(name){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on', b.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on', p.id==='panel-'+name));
+  if(name==='admin' && IS_ADMIN) loadAdmin();
+  if(name!=='history') $('panel-history').classList.remove('m-detail');
+  closeSheet();
+  document.body.classList.toggle('lock-scroll', name==='agent' && isMobile());
+  $('moreBtn').classList.toggle('on', ['history','manage','admin'].includes(name));
+  window.scrollTo(0, 0);
+  measureChrome();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>{
+  b.addEventListener('click', ()=>switchTab(b.dataset.tab));
+});
+
+function openSheet(){ $('sheet').classList.add('on'); $('sheetMask').classList.add('on'); }
+function closeSheet(){ $('sheet').classList.remove('on'); $('sheetMask').classList.remove('on'); }
+$('moreBtn').onclick = openSheet;
+$('sheetMask').onclick = closeSheet;
+
+window.addEventListener('resize', ()=>{
+  measureChrome();
+  if(!isMobile()) document.body.classList.remove('lock-scroll');
+  else if($('panel-agent').classList.contains('on')) document.body.classList.add('lock-scroll');
+});
+window.addEventListener('orientationchange', ()=>setTimeout(measureChrome, 200));
+
+/* ==================== 聊天 ==================== */
+let streaming=false;
+const chatBox=$('chatBox');
+
+function addMsg(role, content, err){
+  const d=document.createElement('div');
+  d.className='msg '+(role==='user'?'me':'bot');
+  const av = role==='user' ? '🧑' : '🤖';
+  const nm = role==='user' ? '你' : '小智';
+  d.innerHTML=`<div class="av">${av}</div><div class="bd"><div class="nm">${nm}</div><div class="ct md${err?' err':''}"></div></div>`;
+  const ct=d.querySelector('.ct');
+  ct.innerHTML = role==='user' ? esc(content) : md(content);
+  chatBox.appendChild(d); chatBox.scrollTop=chatBox.scrollHeight;
+  return ct;
+}
+
+async function loadChat(){
+  const h = await api('/api/chat');
+  chatBox.innerHTML='';
+  if(!h.length){
+    addMsg('assistant','你好！我是你的专属 AI 就业顾问「小智」👋\n\n我能帮你：\n'+
+      '- 📋 制定个性化职业发展规划\n- 📝 分析和优化你的简历\n- 🎯 精准匹配目标岗位\n'+
+      '- 🎤 模拟技术面试辅导\n- 📊 行业趋势与薪资分析\n- 💪 学习路径与技能提升建议\n\n'+
+      '提示：先在「职业规划」页填写基本资料，我能给出更精准的建议。');
+  } else {
+    h.forEach(m=>addMsg(m.role,m.content));
+  }
+}
+
+async function send(preset){
+  if(streaming) return;
+  const inp=$('chat-input');
+  const text=(preset||inp.value).trim();
+  if(!text) return;
+  if(!preset){ inp.value=''; inp.style.height=''; }
+  addMsg('user',text);
+  setBusy(true);
+  const bot=addMsg('assistant','思考中…');
+  try{
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
+    if(res.status===401){ await forceLogout(); return; }
+    if(!res.ok){
+      const d = await res.json().catch(()=>({}));
+      bot.classList.add('err'); bot.textContent='❌ '+(d.error||`请求失败(${res.status})`);
+      setBusy(false); return;
+    }
+    const rd=res.body.getReader(), dec=new TextDecoder();
+    let buf='', full='', raf=0;
+    const paint = ()=>{ raf=0; bot.innerHTML=md(full); chatBox.scrollTop=chatBox.scrollHeight; };
+    while(true){
+      const {done,value}=await rd.read(); if(done) break;
+      buf+=dec.decode(value,{stream:true});
+      const parts=buf.split('\n\n'); buf=parts.pop();
+      for(const p of parts){
+        if(!p.startsWith('data: ')) continue;
+        let ev; try{ ev=JSON.parse(p.slice(6)); }catch(e){ continue; }
+        if(ev.type==='token'){
+          full+=ev.content;
+          if(!raf) raf=requestAnimationFrame(paint);   // 流式渲染按帧节流，避免每个 token 都重排
+        }
+        else if(ev.type==='done'){ full=ev.content; if(raf){cancelAnimationFrame(raf); raf=0;} paint(); }
+        else if(ev.type==='error'){ bot.classList.add('err'); bot.textContent='❌ 出错了：'+ev.message; }
+      }
+    }
+    if(raf){ cancelAnimationFrame(raf); paint(); }
+  }catch(e){
+    bot.classList.add('err'); bot.textContent='❌ 请求失败：'+e.message;
+  }
+  setBusy(false);
+}
+function setBusy(b){
+  streaming=b; $('sendBtn').disabled=b;
+  document.querySelectorAll('.qc').forEach(c=>c.disabled=b);
+  $('chatStatus').innerHTML = b ? '<span class="spin"></span>小智正在思考…' : '✅ 就绪，随时为你服务';
+}
+$('sendBtn').onclick=()=>send();
+$('chat-input').addEventListener('keydown',e=>{
+  // 桌面端 Enter 发送、Shift+Enter 换行；手机端 Enter 默认换行，靠「发送」按钮提交
+  if(e.key==='Enter' && !e.shiftKey && !isMobile()){ e.preventDefault(); send(); }
+});
+// 输入框随内容自动增高
+$('chat-input').addEventListener('input', e=>{
+  e.target.style.height='auto';
+  e.target.style.height=Math.min(e.target.scrollHeight,140)+'px';
+});
+$('clearChatBtn').onclick=async()=>{
+  if(!confirm('确定清空所有对话记录吗？')) return;
+  await api('/api/chat/clear',{method:'POST'}); await loadChat(); toast('对话已清空');
+};
+
+const QUICK=[
+  ['📋 职业规划','请根据我的专业和技能，帮我制定一份详细的职业发展规划'],
+  ['📝 简历要点','帮我分析一下，一份好的技术简历应该包含哪些要点？'],
+  ['🎤 模拟面试','请帮我模拟一次后端开发岗位的技术面试'],
+  ['📊 行业趋势','当前科技行业哪些技术方向最有前景？'],
+  ['💪 技能提升','我是计算机专业学生，应该学哪些技术提升就业竞争力？'],
+  ['💰 薪资谈判','面试中如何合理地谈薪资？有什么技巧？'],
+];
+QUICK.forEach(([l,q])=>{
+  const b=document.createElement('button'); b.className='qc'; b.textContent=l;
+  b.onclick=()=>send(q); $('quickRow').appendChild(b);
+});
+
+/* ==================== 资料 / 职业规划 ==================== */
+async function loadProfile(){
+  const p=await api('/api/profile');
+  if(p.major)$('major').value=p.major;
+  if(p.skills)$('skills').value=p.skills;
+  if(p.intention)$('intention').value=p.intention;
+  if(p.experience!==undefined&&p.experience!=='')$('experience').value=p.experience;
+  if(p.career_plan)$('planResult').innerHTML=md(p.career_plan);
+  if(p.resume)$('resumeInput').value=p.resume;
+  if(p.resume_opt)$('resumeOptResult').innerHTML=md(p.resume_opt);
+}
+async function saveProfile(){
+  await api('/api/profile',{method:'POST',body:{
+    major:$('major').value.trim(), skills:$('skills').value.trim(),
+    intention:$('intention').value, experience:$('experience').value.trim(),
+    resume:$('resumeInput').value,
+  }});
+}
+
+$('genPlanBtn').onclick=async()=>{
+  const b=$('genPlanBtn'); b.disabled=true; b.innerHTML='<span class="spin"></span>AI 生成中…';
+  try{
+    await saveProfile();
+    const d=await api('/api/career_plan',{method:'POST',body:{
+      major:$('major').value.trim(), skills:$('skills').value.trim(),
+      intention:$('intention').value, experience:$('experience').value.trim(),
+    }});
+    $('planResult').innerHTML=md(d.plan);
+    await loadHistory();
+    toast('AI 个性化职业规划已生成！');
+    if(isMobile()) $('planResult').scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){ toast(e.message,true); }
+  b.disabled=false; b.textContent='🚀 生成职业规划';
+};
+$('genResumeBtn').onclick=async()=>{
+  try{
+    await saveProfile();
+    const d=await api('/api/resume_template',{method:'POST',body:{
+      major:$('major').value.trim(), skills:$('skills').value.trim(),
+      intention:$('intention').value, experience:$('experience').value.trim(),
+      career_plan:$('planResult').textContent,
+    }});
+    $('resumeInput').value=d.template;
+    switchTab('resume');
+    toast('已根据职业规划生成简历模板');
+  }catch(e){ toast(e.message,true); }
+};
+
+/* ==================== 简历优化 ==================== */
+$('importBtn').onclick=()=>$('resumeFile').click();
+$('resumeFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ $('resumeInput').value=r.result; toast('简历导入完成！'); };
+  r.readAsText(f,'utf-8'); e.target.value='';
+};
+$('optBtn').onclick=async()=>{
+  const b=$('optBtn'); b.disabled=true; b.innerHTML='<span class="spin"></span>AI 优化中…';
+  try{
+    const d=await api('/api/resume_optimize',{method:'POST',body:{resume:$('resumeInput').value.trim()}});
+    $('resumeOptResult').innerHTML=md(d.suggestion);
+    await loadHistory();
+    toast('AI 简历优化建议已生成！');
+    if(isMobile()) $('resumeOptResult').scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){ toast(e.message,true); }
+  b.disabled=false; b.textContent='✨ 智能优化简历';
+};
+
+/* ==================== 岗位匹配 ==================== */
+$('matchBtn').onclick=async()=>{
+  const b=$('matchBtn'); b.disabled=true; b.innerHTML='<span class="spin"></span>AI 分析中…';
+  try{
+    const d=await api('/api/job_match',{method:'POST',body:{
+      resume:$('resumeInput').value.trim(), job_desc:$('jobDesc').value.trim(),
+    }});
+    $('matchResult').innerHTML=md(d.result);
+    await loadHistory();
+    toast('岗位匹配分析完成！');
+    if(isMobile()) $('matchResult').scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){ toast(e.message,true); }
+  b.disabled=false; b.textContent='📊 智能分析匹配度';
+};
+
+/* ==================== 历史记录 ==================== */
+let selId=null;
+async function loadHistory(){
+  const list=await api('/api/history');
+  const ul=$('historyList'); ul.innerHTML=''; selId=null;
+  if(!list.length){ ul.innerHTML='<li style="color:#B9C6DC;cursor:default">暂无历史记录</li>'; return; }
+  list.forEach(r=>{
+    const li=document.createElement('li');
+    li.textContent=`[${r.time}] ${r.type}`;
+    li.onclick=()=>{
+      ul.querySelectorAll('li').forEach(x=>x.classList.remove('on'));
+      li.classList.add('on'); selId=r.id; showDetail(r);
+      if(isMobile()) $('panel-history').classList.add('m-detail');
+    };
+    ul.appendChild(li);
+  });
+}
+function showDetail(r){
+  let h=`<h3>[${esc(r.time)}] ${esc(r.type)}</h3>`;
+  if(r.params&&Object.keys(r.params).length){
+    h+='<p><strong>🔧 输入参数</strong></p><ul>';
+    for(const [k,v] of Object.entries(r.params)) h+=`<li>${esc(k)}：${esc(v)}</li>`;
+    h+='</ul><hr>';
+  }
+  h+='<p><strong>📝 生成内容</strong></p>'+md(r.content);
+  $('historyDetail').innerHTML=h;
+}
+$('histBack').onclick=()=>{ $('panel-history').classList.remove('m-detail'); };
+$('delHistBtn').onclick=async()=>{
+  if(!selId){ toast('请先选中要删除的记录！',true); return; }
+  if(!confirm('是否确定删除该记录？')) return;
+  await api(`/api/history/${selId}`,{method:'DELETE'});
+  $('historyDetail').innerHTML='';
+  $('panel-history').classList.remove('m-detail');
+  await loadHistory(); toast('记录已删除！');
+};
+$('clearHistBtn').onclick=async()=>{
+  if(!confirm('是否确定清空所有历史记录？此操作不可恢复！')) return;
+  await api('/api/history',{method:'DELETE'});
+  $('historyDetail').innerHTML='';
+  $('panel-history').classList.remove('m-detail');
+  await loadHistory(); toast('所有历史记录已清空！');
+};
+
+/* ==================== 数据管理 ==================== */
+$('saveAllBtn').onclick=async()=>{ await saveProfile(); toast('所有数据已保存！'); };
+$('clearAllBtn').onclick=async()=>{
+  if(!confirm('是否确定清空本账号的所有数据(含对话记录)？')) return;
+  await api('/api/data/clear',{method:'POST'});
+  await Promise.all([loadChat(),loadProfile(),loadHistory()]);
+  $('resumeOptResult').innerHTML=''; $('matchResult').innerHTML=''; $('planResult').innerHTML='';
+  $('historyDetail').innerHTML='';
+  toast('本账号的所有数据已清空！');
+};
+
+/* ==================== 管理员后台 ==================== */
+let adminUsers=[], adminSel=null, adminData=null, adminSub='profile';
+
+async function loadAdmin(){
+  try{
+    const ov = await api('/api/admin/overview');
+    $('adminStats').innerHTML = `
+      <div class="stat"><div class="n">${ov.user_count}</div><div class="t">注册用户数</div></div>
+      <div class="stat"><div class="n">${ov.total_history}</div><div class="t">历史记录总数</div></div>
+      <div class="stat"><div class="n">${ov.total_chat}</div><div class="t">对话消息总数</div></div>
+      <div class="stat"><div class="n">${esc(ov.admin)}</div><div class="t">当前管理员</div></div>`;
+    adminUsers = await api('/api/admin/users');
+    const ul=$('adminUserList'); ul.innerHTML='';
+    if(!adminUsers.length){
+      ul.innerHTML='<li style="color:#B9C6DC;cursor:default">暂无注册用户</li>';
+      $('adminDetail').innerHTML='<div class="empty">还没有用户注册</div>';
+      return;
+    }
+    adminUsers.forEach(u=>{
+      const li=document.createElement('li');
+      li.innerHTML=`<b>${esc(u.username)}</b>
+        <span class="pill">历史 ${u.history_count}</span>
+        <span class="pill gray">对话 ${u.chat_count}</span>
+        <div style="font-size:12px;color:#94A3B8;margin-top:4px">注册于 ${esc(u.created_at||'-')}</div>`;
+      li.onclick=()=>{
+        ul.querySelectorAll('li').forEach(x=>x.classList.remove('on'));
+        li.classList.add('on'); openAdminUser(u.id);
+      };
+      ul.appendChild(li);
+    });
+  }catch(e){ toast(e.message,true); }
+}
+
+async function openAdminUser(uid){
+  adminSel=uid;
+  try{
+    adminData = await api('/api/admin/users/'+uid);
+    renderAdminDetail();
+    if(isMobile()) $('adminDetail').scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){ toast(e.message,true); }
+}
+
+function renderAdminDetail(){
+  if(!adminData){ $('adminDetail').innerHTML='<div class="empty">请从上方选择用户</div>'; return; }
+  const d=adminData, u=d.user;
+  let h=`<h3>${esc(u.username)} <span class="pill gray">ID ${esc(u.id.slice(0,8))}</span></h3>`;
+
+  if(adminSub==='profile'){
+    const p=d.profile||{};
+    const keys=[['major','专业'],['skills','核心技能'],['intention','求职意向'],['experience','工作经验（年）']];
+    let any=false;
+    keys.forEach(([k,label])=>{ if(p[k]){ any=true; h+=`<div class="kv"><b>${label}</b>${esc(p[k])}</div>`; } });
+    if(!any) h+='<div class="empty">该用户尚未填写基础资料</div>';
+    if(p.career_plan) h+=`<h4>职业规划</h4>${md(p.career_plan)}`;
+    if(p.resume) h+=`<h4>简历内容</h4><div class="raw">${esc(p.resume)}</div>`;
+    if(p.resume_opt) h+=`<h4>简历优化结果</h4>${md(p.resume_opt)}`;
+  }
+
+  if(adminSub==='history'){
+    const list=d.history||[];
+    if(!list.length){ h+='<div class="empty">该用户暂无历史记录</div>'; }
+    else{
+      list.slice().reverse().forEach(r=>{
+        h+=`<div style="border-bottom:1px solid #E3EBFA;padding:12px 0">
+          <div style="font-size:13px;color:#0E42C7;font-weight:600;margin-bottom:6px">${esc(r.type)} <span class="pill gray">${esc(r.time)}</span></div>`;
+        if(r.params&&Object.keys(r.params).length){
+          h+='<div style="font-size:12.5px;color:#5A6B85;margin-bottom:6px">';
+          for(const [k,v] of Object.entries(r.params)) h+=`${esc(k)}：${esc(v)}　`;
+          h+='</div>';
+        }
+        h+=`<div style="max-height:260px;overflow:auto">${md(r.content)}</div></div>`;
+      });
+    }
+  }
+
+  if(adminSub==='chat'){
+    const list=d.chat||[];
+    if(!list.length){ h+='<div class="empty">该用户暂无对话记录</div>'; }
+    else{
+      list.forEach(m=>{
+        h+=`<div class="msgline"><div class="who">${m.role==='user'?'🧑 用户':'🤖 小智'}</div>
+          <div class="txt">${m.role==='user'?esc(m.content):md(m.content)}</div></div>`;
+      });
+    }
+  }
+  $('adminDetail').innerHTML=h;
+}
+
+document.querySelectorAll('#adminSubTabs button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#adminSubTabs button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); adminSub=b.dataset.sub; renderAdminDetail();
+  };
+});
+
+/* 重置密码：弹窗替代 prompt()（移动端 prompt 体验很差） */
+function openPwdModal(){
+  if(!adminSel){ toast('请先选择用户',true); return; }
+  const u = adminUsers.find(x=>x.id===adminSel);
+  $('pwdTarget').textContent = '目标用户：' + (u ? u.username : adminSel);
+  $('pwdInput').value='';
+  $('pwdModal').classList.add('on');
+  setTimeout(()=>$('pwdInput').focus(), 60);
+}
+function closePwdModal(){ $('pwdModal').classList.remove('on'); }
+$('adminResetPwd').onclick = openPwdModal;
+$('pwdCancel').onclick = closePwdModal;
+$('pwdMask').onclick = closePwdModal;
+$('pwdInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('pwdOk').click(); });
+$('pwdOk').onclick = async()=>{
+  const np = $('pwdInput').value;
+  if(np.length<6){ toast('密码长度不能少于 6 位',true); return; }
+  try{
+    const d=await api(`/api/admin/users/${adminSel}/reset_password`,{method:'POST',body:{password:np}});
+    closePwdModal();
+    toast(`已重置 ${d.username} 的密码`);
+  }catch(e){ toast(e.message,true); }
+};
+
+$('adminClearData').onclick=async()=>{
+  if(!adminSel){ toast('请先选择用户',true); return; }
+  if(!confirm('确定清空该用户的资料、历史记录和对话记录吗？（账号保留）')) return;
+  await api(`/api/admin/users/${adminSel}/data`,{method:'DELETE'});
+  await openAdminUser(adminSel); await loadAdmin();
+  toast('该用户数据已清空');
+};
+$('adminDelUser').onclick=async()=>{
+  if(!adminSel){ toast('请先选择用户',true); return; }
+  if(!confirm('确定删除该账号及其全部数据吗？此操作不可恢复！')) return;
+  try{
+    const d=await api(`/api/admin/users/${adminSel}`,{method:'DELETE'});
+    toast(`已删除账号 ${d.deleted}`);
+    adminSel=null; adminData=null;
+    $('adminDetail').innerHTML='<div class="empty">请从上方选择用户</div>';
+    await loadAdmin();
+  }catch(e){ toast(e.message,true); }
+};
+
+/* ==================== 启动 ==================== */
+loadStatus();
+enterApp().catch(()=>showAuth());
+
+// PWA：注册 Service Worker（仅 HTTPS / localhost 生效，失败不影响使用）
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
