@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-精准就业辅助系统 - 网页版后端（Flask + DeepSeek）
-支持多用户注册登录，各用户数据完全隔离。
+精准就业辅助系统 - 网页版后端（Flask）
+
+职责：账号体系、按用户隔离的数据存储、管理员后台。
+AI 能力不在这里——由浏览器端通过 WorkBuddy 云服务的免密钥 LLM 接口完成，
+生成结果再回传本服务落库。因此本服务**不需要任何大模型 API Key**。
+
 数据层可切换：json（默认）/ sqlite（本地与云端沙箱通用，零安装）/ remote_api（云端调本机接口）
 桌面端（test4.py，PyQt5）保持独立，不受影响。
 """
@@ -16,8 +20,8 @@ from collections import deque
 from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import (Flask, request, jsonify, Response, render_template, session,
-                   stream_with_context, send_from_directory)
+from flask import (Flask, request, jsonify, render_template, session,
+                   send_from_directory)
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from db import get_store, DEFAULT_DB_CFG, RPC_OPS
@@ -85,31 +89,6 @@ app.config.update(
     MAX_CONTENT_LENGTH=1 * 1024 * 1024,  # 单次请求体上限 1MB，防止超大简历/JD 打爆内存
 )
 
-# ---- AI 就业助手系统提示词（与桌面端保持一致） ----
-AGENT_SYSTEM_PROMPT = """你是一位资深的AI就业顾问，名叫"小智"。你拥有以下专业能力：
-
-1. **职业规划**：根据用户专业、技能、经验，制定短期/中期/长期职业发展路径
-2. **简历优化**：分析简历中的问题，提供"职责+成果+数据"的STAR法则优化建议
-3. **岗位匹配**：对比用户简历与目标岗位，计算匹配度并给出提升方案
-4. **面试辅导**：提供常见面试题解析、模拟面试、行为面试技巧
-5. **行业洞察**：分析当前就业行业趋势、热门技术栈、薪资水平
-6. **技能提升**：推荐学习路径、认证考试、实战项目
-
-**交互规则**：
-- 回复风格：专业、温暖、务实，用中文，适当使用emoji增加亲和力
-- 先了解用户情况再给建议，不要一上来就长篇大论
-- 回答要具体可执行，避免空洞的理论
-- 如果用户描述不清，主动追问关键信息
-- 对于复杂问题（如职业规划），分阶段给出建议
-- 在适当时候引导用户使用"职业规划"、"简历优化"、"岗位匹配"等功能页面获取更详细的AI分析报告
-- 每次回答控制在合理长度，避免信息过载
-
-**用户画像**（如果用户已填写则参考）：
-{user_profile}
-
-请以"小智"的身份开始对话。"""
-
-
 # ==================== 通用工具 ====================
 
 # 配置缓存：按「文件 mtime + 相关环境变量」做键，命中就不再读盘。
@@ -117,7 +96,6 @@ AGENT_SYSTEM_PROMPT = """你是一位资深的AI就业顾问，名叫"小智"。
 # 缓存后能明显减少磁盘 IO，同时改配置文件后依然自动生效。
 _CONFIG_CACHE = {"key": None, "value": None}
 _CONFIG_ENV_KEYS = (
-    "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL", "DEEPSEEK_PROXY_URL",
     "ADMIN_USERNAME", "ADMIN_PASSWORD", "ADMIN_PASSWORD_HASH",
     "DB_MODE", "DB_SQLITE_PATH", "DB_API_URL", "DB_API_TOKEN",
 )
@@ -139,18 +117,15 @@ def load_config():
     """读取网页版配置。
 
     优先级：环境变量 > webapp/config.json > 桌面端 config.json > 内置默认值。
-    所有敏感项（API Key / 管理员口令 / 会话密钥 / 数据接口 token）都支持环境变量，
-    这样公开仓库里只需要提交 config.example.json，真实密钥由部署平台注入。
+    敏感项（管理员口令 / 会话密钥 / 数据接口 token）都支持环境变量，
+    这样公开仓库里只需要提交 config.example.json，真实值由部署平台注入。
+    注意：本服务不再需要任何大模型 API Key。
     """
     cache_key = _config_cache_key()
     if _CONFIG_CACHE["key"] == cache_key and _CONFIG_CACHE["value"] is not None:
         return copy.deepcopy(_CONFIG_CACHE["value"])
 
     config = {
-        "DEEPSEEK_API_KEY": "",
-        "BASE_URL": "https://api.deepseek.com",
-        "PROXY_URL": "",
-        "MODEL": "deepseek-chat",
         # 管理员账号：不设默认口令。未配置 ADMIN_PASSWORD / ADMIN_PASSWORD_HASH 时，
         # 管理员登录会被拒绝（避免把弱口令带进公开仓库）。
         "ADMIN_USERNAME": "admin",
@@ -185,10 +160,6 @@ def load_config():
 
     # ---- 环境变量覆盖（部署平台注入密钥的唯一入口）----
     for env_key, cfg_key in (
-        ("DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY"),
-        ("DEEPSEEK_BASE_URL", "BASE_URL"),
-        ("DEEPSEEK_MODEL", "MODEL"),
-        ("DEEPSEEK_PROXY_URL", "PROXY_URL"),
         ("ADMIN_USERNAME", "ADMIN_USERNAME"),
         ("ADMIN_PASSWORD", "ADMIN_PASSWORD"),
         ("ADMIN_PASSWORD_HASH", "ADMIN_PASSWORD_HASH"),
@@ -217,45 +188,6 @@ def load_config():
 def store():
     """当前数据后端（进程内缓存）"""
     return get_store(load_config().get("DB"))
-
-
-def get_deepseek_client():
-    config = load_config()
-    api_key = config.get("DEEPSEEK_API_KEY", "").strip()
-    if not api_key:
-        return None
-    from openai import OpenAI
-    kwargs = {"api_key": api_key, "base_url": config.get("BASE_URL", "https://api.deepseek.com")}
-    proxy_url = config.get("PROXY_URL", "").strip()
-    if proxy_url:
-        try:
-            import httpx
-            try:
-                http_client = httpx.Client(proxy=proxy_url, timeout=60.0)
-            except TypeError:
-                http_client = httpx.Client(proxies=proxy_url, timeout=60.0)
-            kwargs["http_client"] = http_client
-        except Exception:
-            pass
-    return OpenAI(**kwargs)
-
-
-def sse_pack(event_data):
-    return f"data: {json.dumps(event_data, ensure_ascii=False)}\n\n"
-
-
-def deepseek_chat(messages, max_tokens=1200, temperature=0.7):
-    client = get_deepseek_client()
-    if client is None:
-        raise RuntimeError("API Key未配置，请联系管理员在服务端配置 DEEPSEEK_API_KEY")
-    config = load_config()
-    response = client.chat.completions.create(
-        model=config.get("MODEL", "deepseek-chat"),
-        messages=messages,
-        temperature=temperature,
-        max_tokens=max_tokens,
-    )
-    return response.choices[0].message.content
 
 
 # ==================== 用户体系与鉴权 ====================
@@ -328,48 +260,39 @@ def admin_required(f):
     return wrapper
 
 
-def get_user_profile_text():
-    data = store().get_profile(uid_of()) or {}
-    parts = []
-    if data.get("major"):
-        parts.append(f"- 专业：{data['major']}")
-    if data.get("skills"):
-        parts.append(f"- 核心技能：{data['skills']}")
-    if data.get("intention"):
-        parts.append(f"- 求职意向：{data['intention']}")
-    if data.get("experience"):
-        parts.append(f"- 工作经验：{data['experience']}年")
-    return "\n".join(parts) if parts else "用户尚未填写个人资料"
-
-
 # ==================== 安全防护 ====================
 
 _WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
 
+def csrf_enabled():
+    return os.environ.get("CSRF_PROTECTION", "1").strip().lower() not in ("0", "false", "off")
+
+
+def ensure_csrf_token():
+    """取（或首次生成）当前会话的 CSRF 令牌"""
+    tok = session.get("csrf_token")
+    if not tok:
+        tok = secrets.token_urlsafe(32)
+        session["csrf_token"] = tok
+    return tok
+
+
 @app.before_request
 def csrf_guard():
-    """轻量 CSRF 防护：写操作若带 Origin/Referer 且与本站不同源，直接拒绝。
+    """同步令牌式 CSRF 防护：写操作必须带 X-CSRF-Token，且与会话里的令牌一致。
 
-    前端 fetch 发起的同源请求 Origin 与 Host 一致；跨站页面发起的请求 Origin 必然不同。
-    没有 Origin/Referer 的请求（curl、老式客户端）放行，不影响接口调试。
-    反向代理会保留 Host；若被改写，可用 X-Forwarded-Host 兜底。
+    刻意不比对 Origin/Referer：应用挂在反向代理后面时，Flask 看到的 Host 与浏览器
+    实际访问的域名可能不一致，按来源比对会把所有正常写请求误判成跨站。
+    令牌存在会话里（攻击者无法读取），配合 Cookie 的 SameSite=Lax 形成双保险。
     设置环境变量 CSRF_PROTECTION=0 可关闭（仅用于本地排错）。
     """
-    if request.method not in _WRITE_METHODS:
+    if request.method not in _WRITE_METHODS or not csrf_enabled():
         return None
-    if os.environ.get("CSRF_PROTECTION", "1").strip().lower() in ("0", "false", "off"):
-        return None
-    origin = (request.headers.get("Origin") or "").strip()
-    if not origin:
-        origin = (request.headers.get("Referer") or "").strip()
-    if not origin:
-        return None
-    from urllib.parse import urlparse
-    src_host = urlparse(origin).netloc
-    allowed = {request.host, (request.headers.get("X-Forwarded-Host") or "").strip()}
-    if src_host and src_host not in {h for h in allowed if h}:
-        return jsonify({"error": "跨站请求被拒绝"}), 403
+    sent = (request.headers.get("X-CSRF-Token") or "").strip()
+    expected = session.get("csrf_token") or ""
+    if not expected or not sent or not secrets.compare_digest(sent, expected):
+        return jsonify({"error": "请求校验失败，请刷新页面后重试", "reason": "csrf"}), 403
     return None
 
 
@@ -400,7 +323,6 @@ class RateLimiter:
 
 
 AUTH_LIMITER = RateLimiter(30, 60)   # 登录 / 注册：每 IP 每分钟 30 次
-AI_LIMITER = RateLimiter(12, 60)     # AI 生成类接口：每用户每分钟 12 次
 
 
 def _rate_enabled():
@@ -421,8 +343,7 @@ def limit_error():
     return jsonify({"error": "操作太频繁，请稍后再试"}), 429
 
 
-# 输入长度上限：防止超长文本把大模型 token 额度刷爆
-MAX_CHAT_LEN = 2000
+# 输入长度上限
 MAX_TEXT_LEN = 8000
 MAX_FIELD_LEN = 200
 
@@ -458,19 +379,24 @@ def service_worker():
 
 # ==================== 账号接口 ====================
 
+@app.route("/api/csrf", methods=["GET"])
+def api_csrf():
+    """前端在启动时取一次令牌，之后所有写请求都带上"""
+    return jsonify({"token": ensure_csrf_token()})
+
+
 @app.route("/api/me", methods=["GET"])
 def api_me():
     user = current_user()
     if not user:
         return jsonify({"logged_in": False})
-    cfg = load_config()
     return jsonify({
         "logged_in": True,
         "username": user.get("username"),
         "created_at": user.get("created_at"),
         "role": user.get("role", "user"),
-        "model": cfg.get("MODEL", "deepseek-chat"),
-        "db_mode": cfg.get("DB", {}).get("mode", "json"),
+        "ai_mode": "cloud",
+        "db_mode": load_config().get("DB", {}).get("mode", "json"),
     })
 
 
@@ -505,7 +431,8 @@ def api_register():
     session.permanent = True
     session["role"] = "user"
     session["user_id"] = uid
-    return jsonify({"ok": True, "username": username, "role": "user"})
+    return jsonify({"ok": True, "username": username, "role": "user",
+                    "csrf_token": ensure_csrf_token()})
 
 
 @app.route("/api/login", methods=["POST"])
@@ -526,7 +453,8 @@ def api_login():
             session.permanent = True
             session["role"] = "admin"
             session["user_id"] = ADMIN_ID
-            return jsonify({"ok": True, "username": admin_name(), "role": "admin"})
+            return jsonify({"ok": True, "username": admin_name(), "role": "admin",
+                            "csrf_token": ensure_csrf_token()})
         return jsonify({"error": "密码错误"}), 401
 
     u = store().get_user_by_username(username)
@@ -539,13 +467,14 @@ def api_login():
     session.permanent = True
     session["role"] = "user"
     session["user_id"] = u["id"]
-    return jsonify({"ok": True, "username": u["username"], "role": "user"})
+    return jsonify({"ok": True, "username": u["username"], "role": "user",
+                    "csrf_token": ensure_csrf_token()})
 
 
 @app.route("/api/logout", methods=["POST"])
 def api_logout():
     session.clear()
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "csrf_token": ensure_csrf_token()})
 
 
 # ==================== 状态 ====================
@@ -561,8 +490,7 @@ def api_status():
         except Exception as e:
             db_ok, db_err = False, str(e)
     return jsonify({
-        "api_configured": bool(cfg.get("DEEPSEEK_API_KEY", "").strip()),
-        "model": cfg.get("MODEL", "deepseek-chat"),
+        "ai_mode": "cloud",
         "db_mode": mode,
         "db_ok": db_ok,
         "db_error": db_err,
@@ -605,57 +533,29 @@ def api_chat_get():
     return jsonify(store().get_chat(uid_of()) or [])
 
 
-@app.route("/api/chat", methods=["POST"])
+@app.route("/api/chat/append", methods=["POST"])
 @login_required
-def api_chat():
+def api_chat_append():
+    """对话在浏览器端由云服务大模型生成，这里只负责把消息落库。"""
     payload = request.get_json(force=True, silent=True) or {}
-    message = (payload.get("message") or "").strip()
-    if not message:
+    items = payload.get("messages")
+    if not isinstance(items, list) or not items:
         return jsonify({"error": "消息不能为空"}), 400
-    if len(message) > MAX_CHAT_LEN:
-        return too_long("消息", MAX_CHAT_LEN)
-    if not rate_ok(AI_LIMITER, uid_of() or client_ip()):
-        return limit_error()
 
     db, uid = store(), uid_of()
     history = db.get_chat(uid) or []
-    history.append({"role": "user", "content": message})
-    history = history[-50:]
-    db.set_chat(uid, history)
-
-    system_prompt = AGENT_SYSTEM_PROMPT.format(user_profile=get_user_profile_text())
-    cfg = load_config()
-    messages = [{"role": "system", "content": system_prompt}]
-    messages.extend(history[-20:])
-
-    def generate():
-        full_text = ""
-        try:
-            client = get_deepseek_client()
-            if client is None:
-                yield sse_pack({"type": "error", "message": "API Key未配置，请联系管理员"})
-                return
-            stream = client.chat.completions.create(
-                model=cfg.get("MODEL", "deepseek-chat"),
-                messages=messages,
-                temperature=0.7,
-                max_tokens=2000,
-                stream=True,
-            )
-            for chunk in stream:
-                if chunk.choices and chunk.choices[0].delta.content:
-                    token = chunk.choices[0].delta.content
-                    full_text += token
-                    yield sse_pack({"type": "token", "content": token})
-            # 复用内存里的 history，省掉一次回读（remote_api 模式下少一次网络往返）
-            history.append({"role": "assistant", "content": full_text})
-            db.set_chat(uid, history[-50:])
-            yield sse_pack({"type": "done", "content": full_text})
-        except Exception as e:
-            yield sse_pack({"type": "error", "message": str(e)})
-
-    return Response(stream_with_context(generate()), mimetype="text/event-stream",
-                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    for m in items[:4]:
+        if not isinstance(m, dict):
+            continue
+        role = (m.get("role") or "").strip()
+        content = (m.get("content") or "").strip()
+        if role not in ("user", "assistant") or not content:
+            continue
+        if len(content) > MAX_TEXT_LEN:
+            return too_long("消息", MAX_TEXT_LEN)
+        history.append({"role": role, "content": content})
+    db.set_chat(uid, history[-50:])
+    return jsonify({"ok": True, "count": len(history)})
 
 
 @app.route("/api/chat/clear", methods=["POST"])
@@ -663,60 +563,6 @@ def api_chat():
 def api_chat_clear():
     store().set_chat(uid_of(), [])
     return jsonify({"ok": True})
-
-
-# ==================== 职业规划 ====================
-
-@app.route("/api/career_plan", methods=["POST"])
-@login_required
-def api_career_plan():
-    data = request.get_json(force=True, silent=True) or {}
-    major = (data.get("major") or "").strip()
-    skills = (data.get("skills") or "").strip()
-    intention = (data.get("intention") or "").strip()
-    experience = (data.get("experience") or "0").strip()
-
-    if not major or not skills or not intention:
-        return jsonify({"error": "请完善所有基础信息！"}), 400
-    for name, val in (("专业", major), ("核心技能", skills), ("求职意向", intention)):
-        if len(val) > MAX_FIELD_LEN:
-            return too_long(name, MAX_FIELD_LEN)
-    if not rate_ok(AI_LIMITER, uid_of() or client_ip()):
-        return limit_error()
-
-    skill_list = [s.strip() for s in skills.split(",") if s.strip()]
-    prompt = f"""
-    你是一位资深职业规划师，基于以下信息为用户生成精准的个性化职业规划：
-    - 专业：{major}
-    - 核心技能：{', '.join(skill_list)}
-    - 求职意向：{intention}
-    - 工作经验：{experience}年
-
-    要求：
-    1. 分短期（1-3个月）、中期（3-6个月）、长期（6-12个月）给出可执行路径；
-    2. 结合当前就业市场趋势，推荐3个高匹配的岗位方向；
-    3. 输出格式清晰，分点列出，语言专业简洁，适配国内就业环境；
-    4. 整体风格贴合科技行业求职者的需求，突出技能提升和岗位适配性。
-    """
-    try:
-        plan = deepseek_chat([
-            {"role": "system", "content": "你是专业的职业规划顾问，专注于科技行业就业指导，输出内容仅包含规划建议，无多余客套话"},
-            {"role": "user", "content": prompt},
-        ], max_tokens=1200)
-
-        db, uid = store(), uid_of()
-        user_data = db.get_profile(uid) or {}
-        user_data.update({
-            "career_plan": plan, "major": major, "skills": skills,
-            "intention": intention, "experience": experience,
-        })
-        db.save_profile(uid, user_data)
-        db.add_history(uid, "个性化职业规划", {
-            "专业": major, "核心技能": skills, "求职意向": intention, "工作经验": experience,
-        }, plan)
-        return jsonify({"plan": plan})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
 
 
 @app.route("/api/resume_template", methods=["POST"])
@@ -769,103 +615,32 @@ def api_resume_template():
     return jsonify({"template": template.strip()})
 
 
-# ==================== 简历优化 ====================
-
-@app.route("/api/resume_optimize", methods=["POST"])
-@login_required
-def api_resume_optimize():
-    data = request.get_json(force=True, silent=True) or {}
-    resume = (data.get("resume") or "").strip()
-    if not resume:
-        return jsonify({"error": "请输入简历内容！"}), 400
-    if len(resume) > MAX_TEXT_LEN:
-        return too_long("简历内容", MAX_TEXT_LEN)
-    if not rate_ok(AI_LIMITER, uid_of() or client_ip()):
-        return limit_error()
-
-    db, uid = store(), uid_of()
-    user_data = db.get_profile(uid) or {}
-    intention = user_data.get("intention", "目标岗位")
-    prompt = f"""
-    你是资深简历优化专家，基于以下简历内容和求职意向，提供专业的优化建议：
-    求职意向：{intention}
-    简历内容：
-    {resume}
-
-    优化要求：
-    1. 分析简历中缺失的核心关键词（适配{intention}岗位）；
-    2. 给出具体的格式优化建议（采用「职责+成果+数据」结构）；
-    3. 指出冗余内容并建议删减；
-    4. 突出与求职意向匹配的技能和经验；
-    5. 输出格式清晰，分点列出，语言简洁，可直接落地修改。
-    """
-    try:
-        suggestion = deepseek_chat([
-            {"role": "system", "content": "你是简历优化专家，专注于科技行业简历优化，建议实用、具体、可落地"},
-            {"role": "user", "content": prompt},
-        ], max_tokens=1200)
-        user_data["resume_opt"] = suggestion
-        db.save_profile(uid, user_data)
-        db.add_history(uid, "简历优化", {
-            "求职意向": intention,
-            "简历内容摘要": resume[:100] + "..." if len(resume) > 100 else resume,
-        }, suggestion)
-        return jsonify({"suggestion": suggestion})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-# ==================== 岗位匹配 ====================
-
-@app.route("/api/job_match", methods=["POST"])
-@login_required
-def api_job_match():
-    data = request.get_json(force=True, silent=True) or {}
-    resume = (data.get("resume") or "").strip()
-    job_desc = (data.get("job_desc") or "").strip()
-    if not resume or not job_desc:
-        return jsonify({"error": "请完善简历和岗位描述！"}), 400
-    if len(resume) > MAX_TEXT_LEN:
-        return too_long("简历内容", MAX_TEXT_LEN)
-    if len(job_desc) > MAX_TEXT_LEN:
-        return too_long("岗位描述", MAX_TEXT_LEN)
-    if not rate_ok(AI_LIMITER, uid_of() or client_ip()):
-        return limit_error()
-
-    prompt = f"""
-    你是岗位匹配分析专家，请基于用户简历和岗位描述，分析匹配度并给出提升建议：
-    简历内容：
-    {resume}
-
-    岗位描述：
-    {job_desc}
-
-    分析要求：
-    1. 计算精准的匹配度百分比；
-    2. 列出匹配的核心关键词和缺失的关键要求；
-    3. 根据匹配度给出针对性的提升建议；
-    4. 输出格式清晰，分点列出，语言专业简洁。
-    """
-    try:
-        result = deepseek_chat([
-            {"role": "system", "content": "你是岗位匹配分析专家，专注于行业岗位匹配，分析结果客观、精准"},
-            {"role": "user", "content": prompt},
-        ], max_tokens=1200)
-        store().add_history(uid_of(), "岗位匹配分析", {
-            "简历内容摘要": resume[:100] + "..." if len(resume) > 100 else resume,
-            "岗位描述摘要": job_desc[:100] + "..." if len(job_desc) > 100 else job_desc,
-        }, result)
-        return jsonify({"result": result})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
 # ==================== 历史记录 ====================
 
 @app.route("/api/history", methods=["GET"])
 @login_required
 def api_history_get():
     return jsonify(store().get_history(uid_of()) or [])
+
+
+@app.route("/api/history", methods=["POST"])
+@login_required
+def api_history_add():
+    """AI 生成结果由浏览器端产出，这里只负责落一条历史记录。"""
+    data = request.get_json(force=True, silent=True) or {}
+    rec_type = (data.get("type") or "").strip()
+    content = (data.get("content") or "").strip()
+    params = data.get("params") or {}
+    if not rec_type or not content:
+        return jsonify({"error": "类型和内容不能为空"}), 400
+    if len(rec_type) > MAX_FIELD_LEN:
+        return too_long("类型", MAX_FIELD_LEN)
+    if len(content) > MAX_TEXT_LEN * 4:
+        return too_long("内容", MAX_TEXT_LEN * 4)
+    if not isinstance(params, dict):
+        params = {}
+    rec = store().add_history(uid_of(), rec_type, params, content)
+    return jsonify({"ok": True, "record": rec})
 
 
 @app.route("/api/history/<int:record_id>", methods=["DELETE"])

@@ -1,22 +1,12 @@
 {
-  "_说明": "复制本文件为 config.json 后填入真实值；或直接用环境变量注入（推荐，见 .env.example）。config.json 已被 .gitignore 忽略，不会进入仓库。",
-  "DEEPSEEK_API_KEY": "",
-  "BASE_URL": "https://api.deepseek.com",
-  "PROXY_URL": "",
-  "MODEL": "deepseek-chat",
+  "_说明": "复制本文件为 config.json 后填入真实值；或直接用环境变量注入（推荐，见 .env.example）。config.json 已被 .gitignore 忽略，不会进入仓库。注意：AI 能力由浏览器端云服务提供，本服务不需要任何大模型 API Key。",
   "ADMIN_USERNAME": "admin",
   "ADMIN_PASSWORD": "",
   "ADMIN_PASSWORD_HASH": "",
   "SESSION_SECRET": "",
   "DB": {
     "mode": "sqlite",
-    "sqlite": {
-      "path": ""
-    },
-    "api": {
-      "url": "",
-      "token": "",
-      "timeout": 8
-    }
+    "sqlite": { "path": "" },
+    "api": { "url": "", "token": "", "timeout": 8 }
   }
 }

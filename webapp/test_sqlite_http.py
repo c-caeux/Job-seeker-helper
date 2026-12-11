@@ -16,19 +16,37 @@ ADMIN_PWD = os.environ.get("TEST_ADMIN_PWD", "")
 def client():
     cj = http.cookiejar.CookieJar()
     # ProxyHandler({}) 强制绕过系统代理，避免 127.0.0.1 被转发成 502
-    return urllib.request.build_opener(
+    op = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(cj))
+    op.csrf = ""          # 每个会话一份 CSRF 令牌
+    return op
+
+
+def _csrf_of(c):
+    """写操作要带 X-CSRF-Token；首次用到时现取"""
+    if not getattr(c, "csrf", ""):
+        with c.open(urllib.request.Request(BASE + "/api/csrf"), timeout=15) as r:
+            c.csrf = json.loads(r.read().decode("utf-8")).get("token", "")
+    return c.csrf
 
 
 def call(c, path, method="GET", body=None):
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method,
-                                 headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if method != "GET":
+        headers["X-CSRF-Token"] = _csrf_of(c)
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
     try:
         with c.open(req, timeout=15) as r:
-            return r.getcode(), json.loads(r.read().decode("utf-8"))
+            payload = json.loads(r.read().decode("utf-8") or "{}")
+            if isinstance(payload, dict) and payload.get("csrf_token"):
+                c.csrf = payload["csrf_token"]     # 登录/注册/登出会轮换令牌
+            return r.getcode(), payload
     except urllib.error.HTTPError as e:
-        return e.code, json.loads(e.read().decode("utf-8"))
+        payload = json.loads(e.read().decode("utf-8") or "{}")
+        if isinstance(payload, dict) and payload.get("csrf_token"):
+            c.csrf = payload["csrf_token"]
+        return e.code, payload
 
 
 results = []

@@ -34,7 +34,6 @@ jobs:
           DB_SQLITE_PATH: ${{ github.workspace }}/e2e.db
           ADMIN_PASSWORD: ci-admin-password
           RATE_LIMIT: "0"
-          CSRF_PROTECTION: "0"
           SESSION_SECRET: ci-session-secret-for-testing-only
         run: |
           python webapp/app.py > server.log 2>&1 &
