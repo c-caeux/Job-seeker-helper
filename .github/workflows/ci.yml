@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: webapp/requirements.txt
+
+      - name: 安装依赖
+        run: pip install -r webapp/requirements.txt
+
+      - name: 语法检查
+        run: python -m py_compile webapp/app.py webapp/db.py
+
+      - name: 数据层自测（json / sqlite / 并发写）
+        run: python webapp/test_sqlite_store.py
+
+      - name: 启动服务做端到端测试
+        env:
+          PORT: "8691"
+          DB_MODE: sqlite
+          DB_SQLITE_PATH: ${{ github.workspace }}/e2e.db
+          ADMIN_PASSWORD: ci-admin-password
+          RATE_LIMIT: "0"
+          CSRF_PROTECTION: "0"
+          SESSION_SECRET: ci-session-secret-for-testing-only
+        run: |
+          python webapp/app.py > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8691/api/status > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8691/api/status
+          TEST_BASE=http://127.0.0.1:8691 \
+          TEST_ADMIN_PWD=ci-admin-password \
+          TEST_DB_FILE=${{ github.workspace }}/e2e.db \
+            python webapp/test_sqlite_http.py
+
+      - name: 失败时打印服务日志
+        if: failure()
+        run: cat server.log
