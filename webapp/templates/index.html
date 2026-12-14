@@ -173,6 +173,7 @@ a{color:var(--primary)}
 .ai-dot.on{background:var(--ok)}
 .ai-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #modelSel{width:auto;min-width:160px;padding:8px 34px 8px 12px;font-size:14px}
+#modelSel:disabled{opacity:.65;cursor:not-allowed;background:#F7F9FC;color:var(--text-2)}
 .btn-wb{
   border:none;border-radius:9px;padding:9px 14px;font-size:13.5px;font-weight:600;cursor:pointer;
   background:linear-gradient(135deg,#4080FF,#165DFF);color:#fff;white-space:nowrap;
@@ -561,10 +562,10 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
   <div class="aibar" id="aiBar">
     <div class="ai-left">
       <span class="ai-dot" id="aiDot"></span>
-      <span id="aiState">AI 未登录</span>
+      <span id="aiState" style="display:none"></span>
     </div>
     <div class="ai-right">
-      <select id="modelSel" title="选择大模型"><option>加载模型中…</option></select>
+      <select id="modelSel" title="选择大模型"><option>Hy4 flash（免费）</option></select>
       <button class="btn-wb" id="wbLoginBtn">使用 WorkBuddy 登录</button>
     </div>
   </div>
@@ -1060,7 +1061,7 @@ const PUBLIC_CONFIG = {
 };
 // 只开放这两个模型：云服务那边确实开放了才显示
 const ALLOWED_MODELS = [
-  { id: 'hy4flash-free',       label: '混元 4 Flash（免费）' },
+  { id: 'hy4flash-free',       label: 'Hy4 flash（免费）' },
   { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
 ];
 const PREF_MODEL = 'hy4flash-free';
@@ -1075,7 +1076,7 @@ function newConvId(){
 
 function initCloud(){
   if(cloud) return cloud;
-  if(!window.WorkBuddyCloud){ $('aiState').textContent='云服务 SDK 加载失败'; return null; }
+  if(!window.WorkBuddyCloud){ setAiState('云服务 SDK 加载失败'); return null; }
   cloud = WorkBuddyCloud.createWorkBuddyCloud({
     endpoint: PUBLIC_CONFIG.endpoint,
     oauthRelayBaseUrl: PUBLIC_CONFIG.oauthRelayBaseUrl,
@@ -1087,7 +1088,7 @@ function initCloud(){
 function llmErrorMsg(e){
   const code=(e && e.error && e.error.code) || '';
   if(code==='capability_disabled') return 'AI 功能尚未开启，请联系应用管理员。';
-  if(code==='login_required'){ openWbLogin(); return '请先使用 WorkBuddy 账号登录。'; }
+  if(code==='login_required') return '该应用的 AI 访问策略仍要求登录，请在 WorkBuddy 控制台改为「所有访客」。';
   if(code==='model_not_granted') return '当前模型未对该应用开放，请换一个模型。';
   if(code.startsWith('quota_')) return '调用太频繁或额度已用完，请稍后再试。';
   if(code.startsWith('gateway_')||code.startsWith('model_')) return '模型服务暂时不可用，请稍后重试。';
@@ -1130,28 +1131,55 @@ function buildSystemPrompt(){
   return AGENT_SYSTEM_PROMPT.replace('{user_profile}', profileText());
 }
 
-async function loadModels(){
+// 未登录：下拉框禁用并提示先登录，避免用户选了模型却调不通
+function setModelPlaceholder(text){
   const sel=$('modelSel');
-  let opened=[];
-  try{
-    const list = await cloud.llm.models.list();
-    opened=(list||[]).filter(m=>m && m.disabled!==true);
-  }catch(e){ opened=[]; }
-  // 白名单过滤：不在 ALLOWED_MODELS 里的一律不给用户选
-  MODELS = ALLOWED_MODELS
-    .filter(a => opened.some(m=>m.id===a.id))
-    .map(a => ({ id:a.id, name:a.label }));
+  MODELS=[]; CUR_MODEL='';
+  sel.innerHTML='<option value="">'+esc(text)+'</option>';
+  sel.disabled=true;
+  $('modelChip').textContent='模型：未登录';
+}
+
+// 登录后按白名单渲染（先本地渲染，再等云端列表收敛）
+function fillModelOptions(list){
+  const sel=$('modelSel');
+  MODELS=list;
   if(!MODELS.length){
-    sel.innerHTML='<option value="">无可用模型</option>';
-    CUR_MODEL='';
-    $('modelChip').textContent='模型：无可用';
-    $('aiState').textContent='当前没有已开放的模型（仅支持混元 4 Flash / DeepSeek V4.1 Flash）';
+    setModelPlaceholder('无可用模型');
     return;
   }
+  sel.disabled=false;
   sel.innerHTML=MODELS.map(m=>`<option value="${esc(m.id)}">${esc(m.name||m.id)}</option>`).join('');
-  const pref=MODELS.find(m=>m.id===PREF_MODEL) || MODELS[0];
-  CUR_MODEL=pref.id; sel.value=CUR_MODEL;
-  $('modelChip').textContent='模型：'+(pref.name||pref.id);
+  if(!MODELS.some(m=>m.id===CUR_MODEL)){
+    CUR_MODEL=(MODELS.find(m=>m.id===PREF_MODEL) || MODELS[0]).id;
+  }
+  sel.value=CUR_MODEL;
+  const cur=MODELS.find(m=>m.id===CUR_MODEL);
+  $('modelChip').textContent='模型：'+((cur&&cur.name)||CUR_MODEL);
+}
+
+// 登录后再问云端要一次真实开放列表，用它收敛白名单
+async function loadModels(){
+  if(!cloud) return;
+  let opened=[];
+  try{
+    const list=await cloud.llm.models.list();
+    opened=(list||[]).filter(m=>m && m.disabled!==true);
+  }catch(e){ opened=[]; }
+  if(!opened.length){
+    // 云端列表取不到：已登录就直接用白名单默认，别让下拉框停在「请先登录」
+    fillModelOptions(ALLOWED_MODELS.map(a=>({ id:a.id, name:a.label })));
+    return;
+  }
+  const avail=ALLOWED_MODELS
+    .filter(a=>opened.some(m=>m.id===a.id))
+    .map(a=>({ id:a.id, name:a.label }));
+  if(avail.length){
+    fillModelOptions(avail);
+  }else{
+    setModelPlaceholder('无可用模型');
+    setAiState('当前没有已开放的模型（仅支持 Hy4 flash / DeepSeek V4.1 Flash）');
+  }
 }
 $('modelSel').onchange=e=>{
   CUR_MODEL=e.target.value;
@@ -1175,17 +1203,19 @@ async function signInWithWorkBuddy(){
 }
 $('wbLoginBtn').onclick = signInWithWorkBuddy;
 
+// 状态文字默认留空（只留绿灯）；只在异常时给出提示
+function setAiState(text){
+  const st=$('aiState');
+  st.textContent=text || '';
+  st.style.display = text ? '' : 'none';
+}
+
 function renderCloudState(){
-  const dot=$('aiDot'), st=$('aiState'), btn=$('wbLoginBtn');
-  if(cloudUser){
-    dot.classList.add('on');
-    st.textContent='AI 已登录：'+(cloudUser.name || cloudUser.email || 'WorkBuddy 用户');
-    btn.style.display='none';
-  }else{
-    dot.classList.remove('on');
-    st.textContent='AI 未登录（登录后才能调用大模型）';
-    btn.style.display='';
-  }
+  const dot=$('aiDot'), btn=$('wbLoginBtn');
+  // 匿名模式：模型调用不要求 WorkBuddy 登录，登录按钮不再出现
+  btn.style.display='none';
+  dot.classList.add('on');
+  setAiState('');          // 正常就绪时不展示文字，只留绿灯
 }
 
 async function restoreCloudAuth(){
@@ -1215,8 +1245,7 @@ async function restoreCloudAuth(){
     cloudUser=(!error && session) ? (session.user||{}) : null;
   }
   renderCloudState();
-  if(cloudUser) loadModels();
-  else $('modelSel').innerHTML='<option value="">登录后加载模型</option>';
+  if(cloud) loadModels();
 }
 
 /* ---------- 对话 ---------- */
@@ -1240,7 +1269,6 @@ async function send(preset){
   const text=(preset||inp.value).trim();
   if(!text) return;
   if(!cloud){ toast('云服务 SDK 未加载',true); return; }
-  if(!cloudUser){ toast('请先使用 WorkBuddy 登录',true); $('wbLoginBtn').focus(); return; }
   if(!CUR_MODEL){ toast('没有可用模型',true); return; }
 
   if(!preset){ inp.value=''; inp.style.height=''; }
@@ -1295,7 +1323,6 @@ $('clearChatBtn').onclick=async()=>{
 /* ---------- 一次性生成（同样走流式，收集完整文本） ---------- */
 async function oneShot(systemPrompt, userPrompt, target){
   if(!cloud) throw new Error('云服务 SDK 未加载');
-  if(!cloudUser) throw new Error('请先使用 WorkBuddy 登录');
   if(!CUR_MODEL) throw new Error('没有可用模型');
   let full='', raf=0;
   const paint=()=>{ raf=0; target.innerHTML=md(full); };
@@ -1662,6 +1689,8 @@ $('adminDelUser').onclick=async()=>{
 
 /* ==================== 启动 ==================== */
 initCloud();
+// 匿名模式：启动即渲染白名单模型，随后再按云端实际开放列表收敛
+fillModelOptions(ALLOWED_MODELS.map(a=>({ id:a.id, name:a.label })));
 loadStatus();
 refreshCsrf().then(()=>enterApp()).catch(()=>showAuth());
 // 云端登录回调必须先于任何路由守卫处理（code 是一次性的）

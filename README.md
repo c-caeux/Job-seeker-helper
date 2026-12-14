@@ -53,7 +53,11 @@ TEST_BASE=http://127.0.0.1:8691 TEST_DB_FILE=/tmp/e2e.db python webapp/test_sqli
 
 AI 能力由**浏览器端**调用云端大模型（免密钥），生成结果再回传后端落库，因此服务端不需要任何
 大模型 API Key。该通道校验请求来源，**只在 WorkBuddy 发布的正式域名下可用**；页面仅开放
-「混元 4 Flash（免费）」与「DeepSeek V4.1 Flash」两个模型。
+「Hy4 flash（免费）」与「DeepSeek V4.1 Flash」两个模型，**访客无需登录**即可使用（额度由应用
+所有者承担）。
+
+> 访问链接**必须保留 `?sharecode=` 参数**。把查询参数截掉、只留域名会返回「链接不完整」，
+> 不是服务故障。
 
 技术栈：Flask 3 · SQLite（可切 `json` / `remote_api`）· 原生 HTML/CSS/JS · Gunicorn · PyQt5 桌面端
 
